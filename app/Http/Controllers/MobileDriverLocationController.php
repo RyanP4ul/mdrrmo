@@ -6,6 +6,7 @@ use App\Events\DriverLocationUpdated;
 use App\Models\DriverLocation;
 use App\Models\DriverResponderUser;
 use App\Models\TeamMember;
+use App\Services\VehicleRouteRecorder;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,6 +90,11 @@ class MobileDriverLocationController extends Controller
         });
         if ($location) {
             DriverLocationUpdated::dispatch($location);
+            // Route history is best-effort: it must never reject a live GPS ping.
+            rescue(fn () => app(VehicleRouteRecorder::class)->recordForDriver(
+                $location->driver_id, $location->lat, $location->lng, $location->accuracy,
+                $location->speed, $location->heading, $observed,
+            ));
         }
 
         return response()->json(['accepted' => $location !== null]);

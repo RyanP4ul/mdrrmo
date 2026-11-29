@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { lazy, Suspense, useMemo } from 'react';
 import { Activity, AlertTriangle, ArrowRight } from 'lucide-react';
 import {
@@ -25,8 +25,16 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import type { VehicleRoute } from '@/components/maps/IncidentHeatMap';
 
 const HeatMap = lazy(() => import('@/components/maps/IncidentHeatMap'));
+
+type RouteWindow = '24h' | '7d';
+
+const ROUTE_WINDOWS: { value: RouteWindow; label: string }[] = [
+  { value: '24h', label: '24h' },
+  { value: '7d', label: '7 days' },
+];
 
 interface IncidentTypeStat {
   id: number;
@@ -51,6 +59,8 @@ interface Props {
   >;
   byType: IncidentTypeStat[];
   heatmap: { lat: number; lng: number; type: string; color: string; intensity: number }[];
+  routeWindow: RouteWindow;
+  vehicleRoutes: VehicleRoute[];
   recentActivity: { id: number; action: string; user: string; time: string }[];
   googleMapsApiKey?: string | null;
 }
@@ -60,9 +70,15 @@ export default function Dashboard({
   stats,
   byType,
   heatmap,
+  routeWindow,
+  vehicleRoutes,
   recentActivity,
   googleMapsApiKey,
 }: Props) {
+  // Keep vehicle routes current without reloading the rest of the dashboard.
+  usePoll(30_000, { only: ['vehicleRoutes'] });
+
+  const liveVehicles = useMemo(() => vehicleRoutes.filter((r) => r.isLive).length, [vehicleRoutes]);
   const ranked = useMemo(() => [...byType].sort((a, b) => b.value - a.value), [byType]);
   const total = useMemo(() => ranked.reduce((sum, t) => sum + t.value, 0), [ranked]);
 
@@ -140,7 +156,7 @@ export default function Dashboard({
               onValueChange={(p) =>
                 router.get(
                   '/admin',
-                  { period: p },
+                  { period: p, routes: routeWindow },
                   { preserveState: true, preserveScroll: true, only: ['byType', 'period'] },
                 )
               }
@@ -250,18 +266,43 @@ export default function Dashboard({
       </div>
 
       <Card>
-        <CardHeader className="flex flex-wrap items-start justify-between gap-2">
+        <CardHeader className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <CardTitle>Incident heat map</CardTitle>
-            <CardDescription>Google Maps spatial distribution over the last 3 months</CardDescription>
+            <CardTitle>Incident heat map &amp; vehicle routes</CardTitle>
+            <CardDescription>
+              Incidents from the last 3 months with vehicle routes from the last{' '}
+              {routeWindow === '7d' ? '7 days' : '24 hours'}. Routes refresh every 30 seconds.
+            </CardDescription>
           </div>
-          <span className="text-xs font-medium text-muted-foreground tabular-nums">
-            {heatmap.length} incident{heatmap.length === 1 ? '' : 's'} plotted
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              {heatmap.length} incident{heatmap.length === 1 ? '' : 's'} · {vehicleRoutes.length} vehicle
+              {vehicleRoutes.length === 1 ? '' : 's'}
+              {liveVehicles > 0 && <span className="text-emerald-700 dark:text-emerald-400"> · {liveVehicles} live</span>}
+            </span>
+            <Tabs
+              value={routeWindow}
+              onValueChange={(w) =>
+                router.get(
+                  '/admin',
+                  { period, routes: w },
+                  { preserveState: true, preserveScroll: true, only: ['vehicleRoutes', 'routeWindow'] },
+                )
+              }
+            >
+              <TabsList aria-label="Vehicle route window">
+                {ROUTE_WINDOWS.map((w) => (
+                  <TabsTrigger key={w.value} value={w.value} className="px-3 text-xs">
+                    {w.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
         </CardHeader>
         <CardContent>
-          <Suspense fallback={<Skeleton className="h-[360px] w-full" />}>
-            <HeatMap points={heatmap} apiKey={googleMapsApiKey} />
+          <Suspense fallback={<Skeleton className="h-[420px] w-full" />}>
+            <HeatMap points={heatmap} routes={vehicleRoutes} apiKey={googleMapsApiKey} className="h-[420px]" />
           </Suspense>
         </CardContent>
       </Card>

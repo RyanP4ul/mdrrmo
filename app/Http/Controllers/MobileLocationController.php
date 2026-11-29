@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Events\VehicleLocationUpdated;
 use App\Models\EmergencyReport;
 use App\Models\Vehicle;
+use App\Services\VehicleRouteRecorder;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -84,6 +85,12 @@ class MobileLocationController extends Controller
         });
         if ($vehicle) {
             VehicleLocationUpdated::dispatch($vehicle);
+            // Route history is best-effort: it must never reject a live GPS ping.
+            rescue(fn () => app(VehicleRouteRecorder::class)->recordForVehicle(
+                $vehicle, $request->user()->id, $vehicle->assigned_report_id,
+                (float) $data['lat'], (float) $data['lng'], (float) $data['accuracy'],
+                (int) $vehicle->speed, (int) $vehicle->heading, $observed,
+            ));
         }
 
         return response()->json(['accepted' => $vehicle !== null]);

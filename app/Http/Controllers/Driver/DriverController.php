@@ -19,6 +19,7 @@ use App\Services\DriverResponseProgress;
 use App\Services\EmergencyReportWorkflow;
 use App\Services\TeamRoles;
 use App\Services\VehicleMaintenanceService;
+use App\Services\VehicleRouteRecorder;
 use App\Support\Audit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -291,6 +292,11 @@ class DriverController extends Controller
             'heading' => (int) round($d['heading'] ?? 0), 'observed_at' => now(), 'expires_at' => now()->addMinutes(3),
         ]);
         DriverLocationUpdated::dispatch($location);
+        // Route history is best-effort: it must never reject a live GPS ping.
+        rescue(fn () => app(VehicleRouteRecorder::class)->recordForDriver(
+            $location->driver_id, $location->lat, $location->lng, $location->accuracy,
+            $location->speed, $location->heading, $location->observed_at,
+        ));
 
         return response()->noContent();
     }

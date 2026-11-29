@@ -1,13 +1,14 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { route } from 'ziggy-js';
-import { Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 export default function Login() {
+    const { flash } = usePage<{ flash?: { status?: string | null } }>().props;
     const form = useForm({ email: '', password: '' });
     const [showPassword, setShowPassword] = useState(false);
     const [capsLock, setCapsLock] = useState(false);
@@ -54,6 +55,13 @@ export default function Login() {
                     <p className="mt-0.5 text-sm text-muted-foreground">Use the account issued by your administrator.</p>
 
                     <form onSubmit={handleSubmit} className="mt-5 space-y-4" aria-busy={form.processing} noValidate>
+                        {flash?.status && !hasErrors && (
+                            <div role="status" className="flex items-start gap-2 rounded-md border border-ok/30 bg-ok-soft p-3 text-sm text-ok">
+                                <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                <p>{flash.status}</p>
+                            </div>
+                        )}
+
                         {hasErrors && (
                             <div role="alert" className="flex items-start gap-2 rounded-md border border-critical/30 bg-critical-soft p-3 text-sm text-critical">
                                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -70,7 +78,15 @@ export default function Login() {
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="password">Password</Label>
+                            <div className="flex items-center justify-between gap-2">
+                                <Label htmlFor="password">Password</Label>
+                                <Link
+                                    href={route('admin.password.request')}
+                                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                                >
+                                    Forgot admin password?
+                                </Link>
+                            </div>
                             <div className="relative">
                                 <Input ref={passwordInput} id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required readOnly={form.processing}
                                     value={form.data.password} onChange={(event) => form.setData('password', event.target.value)}

@@ -29,13 +29,17 @@ export interface GoogleMarkerInstance {
 
 export interface GoogleInfoWindowInstance {
     setContent: (content: string | HTMLElement) => void;
-    open: (opts: { map: GoogleMapInstance; anchor: GoogleMarkerInstance }) => void;
+    setPosition: (pos: { lat: number; lng: number }) => void;
+    open: (opts: { map: GoogleMapInstance; anchor?: GoogleMarkerInstance }) => void;
     close: () => void;
+    addListener: (event: string, handler: () => void) => { remove: () => void };
 }
 
 export interface GooglePolylineInstance {
     setMap: (map: GoogleMapInstance | null) => void;
     setPath: (path: Array<{ lat: number; lng: number }>) => void;
+    setOptions: (opts: Record<string, unknown>) => void;
+    addListener: (event: string, handler: () => void) => { remove: () => void };
 }
 
 export interface GoogleLatLngBoundsInstance {

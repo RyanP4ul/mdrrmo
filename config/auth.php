@@ -64,10 +64,10 @@ return [
             'driver' => 'role-users',
         ],
 
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+        'admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\AdminUser::class,
+        ],
     ],
 
     /*
@@ -90,6 +90,12 @@ return [
     */
 
     'passwords' => [
+        'admins' => [
+            'provider' => 'admins',
+            'table' => 'admin_password_reset_tokens',
+            'expire' => 30,
+            'throttle' => 60,
+        ],
         'mobile' => [
             'provider' => 'users', 'table' => 'mobile_password_reset_tokens',
             'expire' => 60, 'throttle' => 60,

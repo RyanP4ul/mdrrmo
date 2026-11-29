@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\Auth\AdminPasswordResetController;
 use App\Http\Controllers\CommunicationCallController;
 use App\Http\Controllers\Dispatcher;
 use App\Http\Controllers\Driver;
@@ -30,6 +31,17 @@ Route::get('/', function () {
 Route::post('/api/auth/login', [WebAuthController::class, 'authenticate'])
     ->middleware('throttle:5,1')
     ->name('api.auth.login');
+
+Route::middleware('guest')->prefix('admin')->name('admin.password.')->group(function (): void {
+    Route::get('forgot-password', [AdminPasswordResetController::class, 'create'])->name('request');
+    Route::post('forgot-password', [AdminPasswordResetController::class, 'store'])
+        ->middleware('throttle:admin-password-forgot')
+        ->name('email');
+    Route::get('reset-password/{token}', [AdminPasswordResetController::class, 'edit'])->name('reset');
+    Route::post('reset-password', [AdminPasswordResetController::class, 'update'])
+        ->middleware('throttle:admin-password-reset')
+        ->name('update');
+});
 Route::get('/guest/report', [GuestReportController::class, 'create'])->name('guest.report');
 Route::post('/logout', [WebAuthController::class, 'logout'])->middleware('auth')->name('logout');
 
